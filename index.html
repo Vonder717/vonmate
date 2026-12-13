@@ -1633,7 +1633,13 @@ if(!game.history().length)say(greet());
 window.__op=()=>OP;window.__fg={game:()=>game,user:san=>{const g=game,fen=g.fen(),ply=g.history().length;const m=g.move(san);if(m){if(mode==='play'&&store.cur)store.cur.um.push({p:ply,ph:phaseOf(fen,ply),l:null,q:hasQueens(fen)?1:0,o:centerPawns(fen)<=2?1:0,t:0});commit(m,false);after()}return!!m},state:()=>({thinking,over,evalW,say:sayEl.textContent,level:levelNow(),eng:Eng.kind,mode}),store:()=>store,review:()=>review};
 }
 // Versión para iPhone/web: guarda la app para usarla sin internet y baja sola cada versión nueva.
-if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+// Avisa cuando terminó de guardarse (ya anda sin internet) y cuando llegó una versión nueva.
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)addEventListener('load',()=>{
+  const primera=!navigator.serviceWorker.controller;
+  const aviso=t=>{const d=document.createElement('div');d.setAttribute('role','status');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99;max-width:calc(100% - 32px);padding:10px 16px;border-radius:10px;background:#1d2a22;color:#e8ece6;border:1px solid #3c5a46;font:14px system-ui,sans-serif;box-shadow:0 4px 16px #0008;text-align:center';document.body.append(d);setTimeout(()=>d.remove(),7000)};
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{if(primera)aviso('Listo: VonMate ya funciona sin internet.')}).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!primera)aviso('Llegó una versión nueva: cerrá y abrí VonMate para verla.')});
+});
 </script>
 </body>
 </html>
