@@ -1375,7 +1375,7 @@ async function renderOpen(){
   const M=MODES.find(m=>m.id===S.mode);let stats='',body='',btns='';
   if(S.mode==='learn')stats=S.L?`Línea ${S.L.no} de ${c.lines.length} · ${esc((c.chapters.find(x=>x.id===S.L.ch)||{}).t||'')}`:'';
   if(S.mode==='practice')stats=`Repaso ${S.count+1}${S.queue?` · quedan ${S.queue.length}`:''}`;
-  if(S.mode==='drill')stats=`Racha: <b>${S.streak}</b> · mejor ${rec('drill')}`;
+  if(S.mode==='drill')stats=`Racha: <b>${S.streak}</b> · mejor ${rec('drill')} · vuelta ${S.round||1}: ${S.seen||0}/${S.deckN||learned(c).length}`;
   if(S.mode==='time')stats=`Puntos: <b>${S.score}</b> · récord ${rec('time')}`;
   if(S.mode==='puzzle')stats=`Rating de puzzles: <b>${store.op.puzRating}</b>`;
   if(S.mode==='arena')stats=`Rating Arena: <b>${S.rating}</b> · jugada ${Math.min(S.um+1,12)} de 12`;
@@ -1412,7 +1412,14 @@ function startMode(id,ch){
   else if(id==='puzzle')nextPuzzle();
   else if(id==='arena')startArena();
 }
-function randLine(){const S=OP.s,ls=learned(OP.cur).filter(L=>L!==S.L);return ls.length?weightedPick(ls,L=>.2+L.w):S.L}
+// Drill y Contrarreloj: un mazo mezclado con todas las líneas aprendidas. Cada línea sale una vez antes de repetir
+// (antes se elegían por popularidad y unas pocas líneas largas salían casi siempre).
+function shuffled(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function randLine(){const S=OP.s;
+  if(!S.deck||!S.deck.length){S.deck=shuffled(learned(OP.cur).filter(L=>L!==S.L));S.round=(S.round||0)+1;S.seen=0;S.deckN=S.deck.length;if(!S.deck.length)return S.L}
+  S.seen=(S.seen||0)+1;return S.deck.shift()}
+// Una línea con error vuelve a salir 3 líneas después, para repasarla enseguida.
+function requeue(L){const S=OP.s;S.deck=S.deck||[];if(!S.deck.includes(L)){S.deck.splice(Math.min(2,S.deck.length),0,L);S.deckN=(S.deckN||0)+1}}
 function endSession(t,p,btns){const S=OP.s;S.end=true;S.endT=t;S.endP=p;S.endBtns=btns;S.expect=null;S.hint=null;OP.tok++;render();renderOpen()}
 function beginLine(L){
   const S=OP.s;S.L=L;S.idx=0;S.mist=0;S.hintUsed=false;S.expect=null;S.hint=null;S.note='';S.rnote='';S.warn='';S.msg='';S.fb='';
@@ -1433,8 +1440,8 @@ function lineDone(){
   if(S.mode==='practice'){gradeLine(L,clean);S.count++;if(clean)S.okc=(S.okc||0)+1;
     if(S.queue.length){S.msg=clean?'Perfecto.':'Vuelve pronto.';setTimeout(()=>{if(OP.s===S)beginLine(S.queue.shift())},700);renderOpen();return}
     endSession('Repaso terminado',`${S.okc||0} de ${S.count} líneas perfectas. Las que fallaste vuelven en 10 minutos.`);return}
-  if(S.mode==='drill'){if(clean){S.streak++;if(S.streak>rec('drill'))setRec('drill',S.streak);S.msg=`¡Racha de ${S.streak}!`;S.fb='good'}else{S.msg='Línea completa. La racha vuelve a empezar.';S.fb=''}renderOpen();setTimeout(()=>{if(OP.s===S&&!S.end)beginLine(randLine())},650);return}
-  if(S.mode==='time'){if(clean){S.time+=4000;S.msg='+4 segundos';S.fb='good'}renderOpen();beginLine(randLine());return}
+  if(S.mode==='drill'){if(clean){S.streak++;if(S.streak>rec('drill'))setRec('drill',S.streak);S.msg=`¡Racha de ${S.streak}!`;S.fb='good'}else{requeue(L);S.msg='Línea completa. Esta vuelve en un rato para repasarla.';S.fb=''}renderOpen();setTimeout(()=>{if(OP.s===S&&!S.end)beginLine(randLine())},650);return}
+  if(S.mode==='time'){if(clean){S.time+=4000;S.msg='+4 segundos';S.fb='good'}else requeue(L);renderOpen();beginLine(randLine());return}
 }
 function breakStreak(){const S=OP.s,had=S.streak;if(had>rec('drill'))setRec('drill',had);S.streak=0;return had}
 function openUserMove(m,fenBefore,dragged){
