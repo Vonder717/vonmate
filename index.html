@@ -141,6 +141,7 @@ body[data-mode=open] .pa-only,body[data-mode=play] #coach{display:none!important
 @media(max-width:959px){.side{max-width:calc(var(--bs) + 32px);flex-basis:100%}}
 body:not([data-mode=play]) .play-only,body:not([data-mode=ana]) .ana-only,body:not([data-mode=open]) .open-only{display:none}
 .tabs.tabs{grid-template-columns:repeat(3,1fr)}
+body[data-mode=open] #opBody{display:grid;gap:14px}
 .pbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}.pbar i{display:block;height:100%;background:var(--acc)}
 .opst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}.opst div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}.opst b{display:block;font:600 26px/1 var(--serif)}.opst span{font-size:13px;color:var(--mut)}
 .chap{padding:12px 0;border-top:1px solid var(--line)}.chap:first-of-type{border-top:0;padding-top:0}.chap b{font-weight:600}.chap small{display:block;color:var(--mut);font-size:14px;margin-top:2px}
@@ -196,7 +197,7 @@ body:not([data-mode=play]) .play-only,body:not([data-mode=ana]) .ana-only,body:n
 </style>
   <aside class="side">
     <div class="tabs"><button class="tab on" data-mode="play">Jugar</button><button class="tab" data-mode="ana">Análisis</button><button class="tab" data-mode="open">Aperturas</button></div>
-    <div class="open-only" id="opBody" style="display:grid;gap:14px"></div>
+    <div class="open-only" id="opBody"></div>
 
     <section class="box play-only">
       <div class="vh"><svg><use href="#mono"/></svg><div><b id="vname">Vonster</b><div class="who" id="who"><i></i><span id="status">Cargando…</span></div></div></div>
@@ -300,7 +301,7 @@ details.imp textarea{width:100%;min-height:110px;margin:8px 0;padding:10px;borde
 .mv li{display:contents}
 .mv span{padding:3px 6px;border-radius:5px}
 .mv span:first-child{color:var(--mut)}
-body[data-mode=ana] .mv span[data-ply]{cursor:pointer}body[data-mode=ana] .mv span[data-ply]:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+body:is([data-mode=ana],[data-mode=play]) .mv span[data-ply]{cursor:pointer}body:is([data-mode=ana],[data-mode=play]) .mv span[data-ply]:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .mv .fut{opacity:.45}
 .mv .now{background:color-mix(in srgb,var(--acc) 16%,transparent);font-weight:600;opacity:1}
 .mki{width:17px;height:17px;font-size:8.5px;margin-left:5px;vertical-align:-3px}
@@ -568,6 +569,7 @@ async function engMove(){
   const my=gen,t0=performance.now(),c=store.cur.clk,uci=uciList(),ply=uci.length;
   thinking=true;setStatus();
   if(lowPower&&Ana.w){Ana.pend=null;if(Ana.busy)Ana.w.postMessage('stop')}
+  const eo=store.cur.eng.open;if(eo&&eo.startsWith('c:')&&!OP.courses[eo.slice(2)]){try{await loadCourse(eo.slice(2))}catch(e){}if(my!==gen)return}
   const myT=c?c[botColor]:Infinity,usrT=c?c[userColor()]:Infinity,elo=engElo(),bk=engBook(),inBook=!!(bk&&game.moves().includes(bk));
   const budget=c?clamp(myT/40+c.inc*.6,150,4000):1400;
   const lo=elo<ENG_LO&&!inBook;let res;try{res=await analyze(uci,inBook?12:lo?9:16,inBook?Math.min(budget,400):budget,inBook?1:lo?60:12)}catch(e){thinking=false;setStatus();return}
@@ -631,7 +633,8 @@ function drawBar(){
   const s=evalW,mate=Math.abs(s)>90000;
   let pct=mate?(s>0?100:0):50+50*(2/(1+Math.exp(-.0042*s))-1);if(!mate)pct=clamp(pct,4,96);
   $('#fill').style.height=pct+'%';
-  const lbl=$('#evl');lbl.textContent=mate?'M'+(100000-Math.abs(s)):(Math.abs(s)/100).toFixed(1);
+  const lbl=$('#evl'),res=mode==='play'?(over&&over.res):game.in_checkmate()?(game.turn()==='w'?'0-1':'1-0'):game.game_over()?'1/2-1/2':null;
+  lbl.textContent=res?(res==='1/2-1/2'?'½':res):mate?'M'+(100000-Math.abs(s)):(Math.abs(s)/100).toFixed(1);
   lbl.className=((s>=0)!==flipped)?'lo':'hi';$('#bar').classList.toggle('flip',flipped);
 }
 
@@ -833,7 +836,7 @@ boardEl.addEventListener('pointerdown',e=>{
   drag={from:sq,x:e.clientX,y:e.clientY,moved:false};render();
   const mv=ev=>{if(!drag.moved&&Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)>4){drag.moved=true;document.body.append(g)}g.style.left=ev.clientX-size/2+'px';g.style.top=ev.clientY-size/2+'px'};
   const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);g.remove();
-    const d=drag;drag=null;const el=document.elementFromPoint(ev.clientX,ev.clientY),to=el&&el.closest('[data-sq]')?.dataset.sq;
+    const d=drag;drag=null;if(!d)return;const el=document.elementFromPoint(ev.clientX,ev.clientY),to=el&&el.closest('[data-sq]')?.dataset.sq;
     if(d.moved&&to&&to!==d.from){
       if(canMove()&&tryMove(d.from,to,true))return;
       if(canPremove()&&premoveTargets(d.from).includes(to)){premove={from:d.from,to};sel=null;render();return}
@@ -1224,8 +1227,8 @@ const gro=new ResizeObserver(drawGraph);gro.observe(graph);
 graph.addEventListener('click',e=>{if(!review)return;const r=graph.getBoundingClientRect();jumpTo(Math.round((e.clientX-r.left)/r.width*review.moves.length))});
 $('#nextErr').onclick=()=>{
   if(!review||!review.done)return;const who=review.names.w==='Vos'?'w':review.names.b==='Vos'?'b':null,cur=game.history().length;
-  for(let k=cur;k<review.cls.length;k++)if(BAD.includes(review.cls[k])&&(!who||(k%2===0?'w':'b')===who)){jumpTo(k);toBoard();return}
-  for(let k=0;k<cur&&k<review.cls.length;k++)if(BAD.includes(review.cls[k])&&(!who||(k%2===0?'w':'b')===who)){jumpTo(k);toBoard();return}
+  for(let k=cur;k<review.cls.length;k++)if(BAD.includes(review.cls[k])&&(!who||(k%2===0?'w':'b')===who)){jumpTo(k+1);toBoard();return}
+  for(let k=0;k<cur&&k<review.cls.length;k++)if(BAD.includes(review.cls[k])&&(!who||(k%2===0?'w':'b')===who)){jumpTo(k+1);toBoard();return}
 };
 const toBoard=()=>{if(innerWidth<960)boardEl.scrollIntoView({block:'center',behavior:'smooth'})};
 function startReviewFromPlay(){const mv=playGame.history();if(!mv.length)return;const nm=playNames();loadLine(mv,nm,0);runReview(mv,nm)}
@@ -1285,7 +1288,7 @@ function newGame(c){
 let newArm=null;
 document.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>{
   const live=mode==='play'&&!over&&playGame.history().length>=2;
-  if(store.set.confirmNew&&live&&newArm!==b){if(newArm)newArm.textContent=newArm.dataset.t;newArm=b;b.dataset.t=b.dataset.t||b.textContent;b.textContent='¿Abandonar? Tocá otra vez';b.classList.add('warn');setTimeout(()=>{if(newArm===b){newArm=null;b.textContent=b.dataset.t;b.classList.remove('warn')}},3500);return}
+  if(store.set.confirmNew&&live&&newArm!==b){if(newArm){newArm.textContent=newArm.dataset.t;newArm.classList.remove('warn')}newArm=b;b.dataset.t=b.dataset.t||b.textContent;b.textContent='¿Abandonar? Tocá otra vez';b.classList.add('warn');setTimeout(()=>{if(newArm===b){newArm=null;b.textContent=b.dataset.t;b.classList.remove('warn')}},3500);return}
   if(newArm){newArm.textContent=newArm.dataset.t;newArm.classList.remove('warn');newArm=null}
   newGame(b.dataset.new);
 });
@@ -1407,7 +1410,7 @@ function startMode(id,ch){
   const c=OP.cur;if(!c)return;const S={mode:id,ch,count:0,streak:0,score:0,mist:0};OP.s=S;OP.tok++;
   if(mode!=='open')setMode('open');
   if(id==='learn'){const L=c.lines.find(L=>!lst(L)&&(!ch||L.ch===ch));if(!L){endSession('Ya descubriste todas las líneas','Pasá a Practicar o al Drill para fijarlas.');return}beginLine(L)}
-  else if(id==='practice'){S.queue=due(c).sort((a,b)=>lst(a).d-lst(b).d);if(!S.queue.length){const nx=learned(c).map(L=>lst(L).d).sort((a,b)=>a-b)[0];S.free=true;S.queue=[];endSession('No tenés repasos pendientes',nx?`El próximo vuelve ${new Date(nx).toLocaleString('es-AR',{weekday:'long',hour:'2-digit',minute:'2-digit'})}.`:'',`<button class="btn pri" id="opFree">Practicar igual</button><button class="btn" id="opBack">Volver al curso</button>`);return}beginLine(S.queue.shift())}
+  else if(id==='practice'){S.queue=due(c).sort((a,b)=>lst(a).d-lst(b).d);if(!S.queue.length){const nx=learned(c).map(L=>lst(L).d).sort((a,b)=>a-b)[0];S.free=true;S.queue=[];endSession('No tenés repasos pendientes',nx?`El próximo vuelve ${new Date(nx).toLocaleString('es-AR',{weekday:'long',hour:'2-digit',minute:'2-digit'}).replace(/\.$/,'')}.`:'',`<button class="btn pri" id="opFree">Practicar igual</button><button class="btn" id="opBack">Volver al curso</button>`);return}beginLine(S.queue.shift())}
   else if(id==='drill'||id==='time'){if(id==='time'){S.time=60000;S.last=performance.now()}beginLine(randLine())}
   else if(id==='puzzle')nextPuzzle();
   else if(id==='arena')startArena();
@@ -1439,7 +1442,7 @@ function lineDone(){
     endSession('¡Línea descubierta!',`Llevás ${n} de ${c.lines.length}. Esta línea vuelve en Practicar en unas horas.`,`${n<c.lines.length?`<button class="btn pri" data-start="learn"${S.ch?` data-ch="${S.ch}"`:''}>Siguiente línea</button>`:''}<button class="btn" id="opRepeat">Repetir</button><button class="btn" id="opBack">Volver al curso</button>`);return}
   if(S.mode==='practice'){gradeLine(L,clean);S.count++;if(clean)S.okc=(S.okc||0)+1;
     if(S.queue.length){S.msg=clean?'Perfecto.':'Vuelve pronto.';setTimeout(()=>{if(OP.s===S)beginLine(S.queue.shift())},700);renderOpen();return}
-    endSession('Repaso terminado',`${S.okc||0} de ${S.count} líneas perfectas. Las que fallaste vuelven en 10 minutos.`);return}
+    endSession('Repaso terminado',`${S.okc||0} de ${S.count} líneas perfectas.`+((S.okc||0)<S.count?' Las que fallaste vuelven en 10 minutos.':''));return}
   if(S.mode==='drill'){if(clean){S.streak++;if(S.streak>rec('drill'))setRec('drill',S.streak);S.msg=`¡Racha de ${S.streak}!`;S.fb='good'}else{requeue(L);S.msg='Línea completa. Esta vuelve en un rato para repasarla.';S.fb=''}renderOpen();setTimeout(()=>{if(OP.s===S&&!S.end)beginLine(randLine())},650);return}
   if(S.mode==='time'){if(clean){S.time+=4000;S.msg='+4 segundos';S.fb='good'}else requeue(L);renderOpen();beginLine(randLine());return}
 }
@@ -1472,7 +1475,7 @@ function puzzleUser(m,dragged){
   const first=S.tries===0;
   if(ok){if(first){store.op.puzRating=Math.round(R+24*(1-E));store.op.puz[P.id]=1;touch()}const g=new Chess();for(const s of P.path)g.move(s);const why=featureOf(g.fen(),P.sol[0],OP.cur.side);
     S.msg=first?`¡Correcto! +${store.op.puzRating-R}`:'Ahora sí.';S.fb='good';S.note=`${fs(P.sol[0])} ${why}.`;snd('ok');
-    endSession(first?'¡Puzzle resuelto!':'Resuelto con ayuda',`${fs(P.sol[0])} ${why}. Rating de puzzles: ${store.op.puzRating}.`,`<button class="btn pri" id="opNextP">Siguiente puzzle</button><button class="btn" id="opBack">Volver al curso</button>`);
+    endSession(first?'¡Puzzle resuelto!':S.hint||S.hintUsed?'Resuelto con ayuda':'Resuelto al segundo intento',`${fs(P.sol[0])} ${why}. Rating de puzzles: ${store.op.puzRating}.`,`<button class="btn pri" id="opNextP">Siguiente puzzle</button><button class="btn" id="opBack">Volver al curso</button>`);
   }else{
     S.tries++;if(first){store.op.puzRating=Math.max(400,Math.round(R-24*E));touch()}snd('low');anim=null;render();
     S.msg=`No. ${first?`Rating ${store.op.puzRating}. `:''}Probá otra vez.`;S.fb='bad';
@@ -1495,9 +1498,11 @@ function arenaUser(m,dragged){
 async function arenaOpp(){
   const S=OP.s,tok=OP.tok,c=OP.cur;S.waiting=true;renderPrompt();await sleep(rnd(500,1100));if(tok!==OP.tok||OP.s!==S)return;
   let san=null;const kids=S.node&&S.node.k?S.node.k.filter(x=>!x.u):[];
-  if(kids.length&&Math.random()>.1){const k=weightedPick(kids,x=>x.w||2);san=k.m;S.node=k}
+  const fromBook=kids.length&&Math.random()>.1;
+  if(fromBook){const k=weightedPick(kids,x=>x.w||2);san=k.m;S.node=k}
   else{S.node=null;try{const r=await analyze(uciList(),10,300,3);if(tok!==OP.tok)return;const L=game.moves({verbose:true}),best=r[0].s,ok=r.filter(x=>x.s>=best-70);const ch=pick(ok);const mm=L.find(m=>m.from+m.to===ch.move.slice(0,4));san=mm&&mm.san}catch(e){}}
   if(!san)san=pick(game.moves());
+  if(!fromBook&&kids.length&&!S.oppOut)S.oppOut={n:Math.floor(game.history().length/2)+1,m:san};
   const m=game.move(san);commit(m,false);if(S.node&&S.node.m!==san)S.node=null;
   S.waiting=false;S.expect=true;if(S.node&&S.node.c)S.note=S.node.c;render();renderOpen();
   if(game.game_over())arenaEnd();
@@ -1507,7 +1512,7 @@ async function arenaEnd(){
   let ev=0;if(game.in_checkmate())ev=game.turn()===c.side?-100000:100000;else if(!game.game_over()){try{const r=await analyze(uciList(),18,1200,1);ev=r[0]?(game.turn()===c.side?r[0].s:-r[0].s):0}catch(e){}}
   const d=Math.round(clamp(ev,-400,400)/20),R=S.rating,nr=Math.max(100,R+d);store.op.arena[c.id]=nr;touch();
   const verdict=ev>90000?'¡Ganaste la partida!':ev<-90000?'Te dieron mate.':ev>=150?'Ventaja clara para vos':ev>=50?'Algo mejor para vos':ev>-50?'Posición igualada':ev>-150?'Algo peor para vos':'Posición mala';
-  endSession(verdict,`Evaluación del motor: ${fmt(c.side==='w'?ev:-ev)}. Rating Arena: ${R} → ${nr}.`+(S.left?` Te saliste del curso en tu jugada ${S.left.n} (el repertorio jugaba ${fs(S.left.m)}).`:S.bookEnd!=null?` Seguiste el repertorio hasta donde llega el curso (${S.bookEnd} jugadas); después jugaste por tu cuenta.`:' Seguiste el repertorio todo el camino.'));
+  endSession(verdict,`Evaluación del motor: ${fmt(c.side==='w'?ev:-ev)}. Rating Arena: ${R} → ${nr}.`+(S.left?` Te saliste del curso en tu jugada ${S.left.n} (el repertorio jugaba ${fs(S.left.m)}).`:S.oppOut?` El rival se salió del curso en la jugada ${S.oppOut.n} con ${fs(S.oppOut.m)}; desde ahí jugaste por tu cuenta.`:S.bookEnd!=null?` Seguiste el repertorio hasta donde llega el curso (${S.bookEnd} jugadas); después jugaste por tu cuenta.`:' Seguiste el repertorio todo el camino.'));
 }
 setInterval(()=>{const S=OP.s;if(!S||S.mode!=='time'||S.end||mode!=='open')return;const now=performance.now(),dt=now-(S.last||now);S.last=now;S.time-=dt*(1+S.score*.03);
   if(S.time<=0){S.time=0;if(S.score>rec('time'))setRec('time',S.score);endSession(`¡Tiempo! ${S.score} puntos`,`Récord: ${rec('time')}. Cada jugada correcta suma un punto; cada línea perfecta devuelve 4 segundos.`)}
