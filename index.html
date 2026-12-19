@@ -95,8 +95,8 @@ body.nobar .bar{display:none}body.nobar .bw{grid-template-columns:0 var(--bs);co
 .coach b{display:block;font:600 19px/1.2 var(--serif)}.coach small{display:block;color:var(--mut);font-size:14px}
 .coach .cb{width:34px;height:34px;font-size:14px}
 .navb{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
-body:is([data-mode=open],[data-mode=bri]) .pa-only,body[data-mode=play] #coach{display:none!important}
-body[data-mode=bri] #bar{visibility:hidden}
+body:is([data-mode=open],[data-mode=bri],[data-mode=onl]) .pa-only,body[data-mode=play] #coach{display:none!important}
+body:is([data-mode=bri],[data-mode=onl]) #bar{visibility:hidden}
 .blindbar,.blindcard{display:none}
 body.blind[data-mode=play] .blindbar{display:grid;gap:8px}body.blind[data-mode=play] #bar{visibility:hidden}
 .blindbar form{display:flex;gap:6px}.blindbar input{flex:1 1 auto;min-width:0;min-height:48px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:600 19px/1 Archivo,sans-serif}
@@ -137,6 +137,7 @@ body.blind-hide[data-mode=play] .blindcard{display:grid;grid-column:2;grid-row:2
     <div class="clock" id="cbot" style="grid-row:3"><span class="cn">Vos</span><span class="ct"></span></div>
     <div class="opprompt open-only" id="opPrompt" hidden style="grid-column:2;grid-row:4"></div>
     <div class="opprompt bri-only" id="briPrompt" style="grid-column:2;grid-row:4"></div>
+    <div class="opprompt onl-only" id="onlPrompt" style="grid-column:2;grid-row:4"></div>
     <div class="anav pa-only">
       <div class="blindbar" id="blindBar">
         <p class="blast" id="blindLast"></p>
@@ -158,9 +159,17 @@ body.blind-hide[data-mode=play] .blindcard{display:grid;grid-column:2;grid-row:2
 <style>
 .side{flex:1 1 300px;max-width:400px;display:grid;gap:14px}
 @media(max-width:959px){.side{max-width:calc(var(--bs) + 32px);flex-basis:100%}}
-body:not([data-mode=play]) .play-only,body:not([data-mode=ana]) .ana-only,body:not([data-mode=open]) .open-only,body:not([data-mode=bri]) .bri-only{display:none}
-.tabs.tabs{grid-template-columns:repeat(4,1fr)}
-@media(max-width:420px){.tabs.tabs .tab{font-size:14px;padding-inline:2px}}
+body:not([data-mode=play]) .play-only,body:not([data-mode=ana]) .ana-only,body:not([data-mode=open]) .open-only,body:not([data-mode=bri]) .bri-only,body:not([data-mode=onl]) .onl-only{display:none}
+.tabs.tabs{grid-template-columns:repeat(5,auto)}.tabs.tabs .tab{font-size:15px}
+@media(max-width:420px){.tabs.tabs{gap:2px}.tabs.tabs .tab{font-size:13px;padding-inline:3px}}
+.tab.dot{position:relative}.tab.dot::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.onl-in{width:100%;min-height:46px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 17px/1 Archivo,sans-serif}
+.onl-in:focus{outline:2px solid var(--acc);outline-offset:1px}.onl-in.code{text-transform:uppercase;letter-spacing:.18em;font-weight:700;font-size:20px}
+.onl-join{display:flex;gap:8px}.onl-join .btn{flex:none}
+.onl-code{margin:6px 0 10px;font:700 clamp(38px,9vw,54px)/1 ui-monospace,Consolas,monospace;letter-spacing:.14em;text-align:center;padding:14px 0;border-radius:12px;border:1px dashed var(--line);user-select:all}
+.onl-err{margin:0 0 12px;padding:10px 12px;border-radius:9px;background:color-mix(in srgb,var(--blun) 14%,transparent);font-size:15px}
+.onl-res{margin:12px 0 0;font:600 24px/1.2 var(--serif)}
+.onl-on{color:#5fa24a}.onl-on::before,.onl-off::before{content:"● "}.onl-off{color:var(--blun)}
 .brk{margin:6px 0 4px}.brk .tab{font-size:15px}
 .tabs.tabs .tab{padding-inline:4px}
 .bri-why{margin:10px 0 0;padding:10px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--brilliant,#26c2a3) 55%,var(--line));background:color-mix(in srgb,#26c2a3 12%,var(--pan))}
@@ -220,7 +229,8 @@ body[data-mode=open] #opBody{display:grid;gap:14px}
 .note{font-size:13px;color:var(--mut);margin:0}
 </style>
   <aside class="side">
-    <div class="tabs"><button class="tab on" data-mode="play">Jugar</button><button class="tab" data-mode="ana">Análisis</button><button class="tab" data-mode="open">Aperturas</button><button class="tab" data-mode="bri">Brillantes</button></div>
+    <div class="tabs"><button class="tab on" data-mode="play">Jugar</button><button class="tab" data-mode="ana">Análisis</button><button class="tab" data-mode="open">Aperturas</button><button class="tab" data-mode="bri">Brillantes</button><button class="tab" data-mode="onl">Online</button></div>
+    <section class="box onl-only" id="onlBox"></section>
     <section class="box bri-only" id="briBox"></section>
     <div class="open-only" id="opBody"></div>
 
@@ -726,7 +736,7 @@ const fs=san=>store.set.notation==='es'&&san?String(san).replace(/^[KQRBN]/,c=>N
 const fullLine=()=>[...anaGame.history(),...[...anaRedo].reverse()];
 const prefixLen=(a,b)=>{let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i};
 function drawMoves(){
-  const line=mode==='ana'?fullLine():mode==='open'?game.history():playGame.history(),cur=viewing()?pview:game.history().length,rv=mode==='ana'&&review?prefixLen(review.moves,line):0;
+  const line=mode==='ana'?fullLine():mode==='open'||mode==='onl'?game.history():playGame.history(),cur=viewing()?pview:game.history().length,rv=mode==='ana'&&review?prefixLen(review.moves,line):0;
   let h='';
   for(let i=0;i<line.length;i+=2){
     const cell=j=>{if(j>=line.length)return'<span></span>';const c=review&&j<rv&&review.cls[j],mk=c&&SYM[c]?`<span class="cb c-${c} mki" title="${LBL[c]}">${ICON[c]}</span>`:'';return`<span data-ply="${j+1}" class="${j===cur-1?'now':j>=cur?'fut':''}">${esc(fs(line[j]))}${mk}</span>`};
@@ -783,11 +793,11 @@ const TC={'0':null,'3+2':[180,2],'5+0':[300,0],'10+0':[600,0]};
 const fmtT=ms=>{ms=Math.max(0,ms);if(ms<10000)return(ms/1000).toFixed(1);const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let tickLast=performance.now(),lowBeep=false;
 function renderClocks(){
-  const c=mode==='play'&&store.cur?store.cur.clk:null,top=flipped?'w':'b',bot=flipped?'b':'w';
+  const c=mode==='play'&&store.cur?store.cur.clk:mode==='onl'?ONL.clk:null,top=flipped?'w':'b',bot=flipped?'b':'w';
   for(const [el,col] of [[$('#ctop'),top],[$('#cbot'),bot]]){
-    const name=mode==='bri'?(col===(BR.s?BR.s.side:'w')?'Vos':'Rival'):mode==='open'?(col===(OP.cur?OP.cur.side:'w')?'Vos':'Rival'):mode==='ana'?anaNames[col]:col===botColor?(isEng()?engLabel():store.cur&&store.cur.style?'Vonster (imitándote)':'Vonster'):'Vos';
+    const name=mode==='onl'?(col===onlMy()?'Vos':onlOppName()):mode==='bri'?(col===(BR.s?BR.s.side:'w')?'Vos':'Rival'):mode==='open'?(col===(OP.cur?OP.cur.side:'w')?'Vos':'Rival'):mode==='ana'?anaNames[col]:col===botColor?(isEng()?engLabel():store.cur&&store.cur.style?'Vonster (imitándote)':'Vonster'):'Vos';
     el.querySelector('.cn').textContent=name;el.querySelector('.ct').textContent=c?fmtT(c[col]):'';
-    el.classList.toggle('on',!!c&&mode==='play'&&!over&&playGame.history().length>0&&playGame.turn()===col);el.classList.toggle('low',!!c&&c[col]<20000);
+    el.classList.toggle('on',!!c&&(mode==='onl'?onlLive()&&onlGame.history().length>0&&onlGame.turn()===col:mode==='play'&&!over&&playGame.history().length>0&&playGame.turn()===col));el.classList.toggle('low',!!c&&c[col]<20000);
   }
 }
 function flag(col){const c=store.cur;if(!c||c.flag)return;c.flag=col;gen++;stopEngine();thinking=false;snd('end');after()}
@@ -801,7 +811,7 @@ setInterval(()=>{
 },100);
 
 /* ---------- Jugadas del usuario ---------- */
-const canMove=()=>mode==='bri'?!promo&&!!(BR.s&&BR.s.expect&&!BR.s.end)&&game.turn()===BR.s.side:mode==='open'?!promo&&!!(OP.s&&OP.s.expect&&!OP.s.end)&&game.turn()===OP.cur.side:mode==='ana'?!promo&&!game.game_over():!over&&!thinking&&!promo&&!viewing()&&game.turn()===userColor();
+const canMove=()=>mode==='onl'?!promo&&onlCanMove():mode==='bri'?!promo&&!!(BR.s&&BR.s.expect&&!BR.s.end)&&game.turn()===BR.s.side:mode==='open'?!promo&&!!(OP.s&&OP.s.expect&&!OP.s.end)&&game.turn()===OP.cur.side:mode==='ana'?!promo&&!game.game_over():!over&&!thinking&&!promo&&!viewing()&&game.turn()===userColor();
 const legalTo=(f,t)=>game.moves({square:f,verbose:true}).filter(m=>m.to===t);
 function tryMove(f,t,dragged){
   const ms=legalTo(f,t);if(!ms.length)return false;
@@ -812,6 +822,7 @@ function doMove(f,t,pr,dragged){
   promo=null;const fen=game.fen(),ply=game.history().length;
   const m=game.move({from:f,to:t,promotion:pr||'q'});
   if(!m){render();return}
+  if(mode==='onl'){onlUser(m,dragged);return}
   if(mode==='bri'){briUser(m,dragged);return}
   if(mode==='open'){openUserMove(m,fen,dragged);return}
   if(mode==='ana'){if(anaRedo.length&&anaRedo[anaRedo.length-1]===m.san)anaRedo.pop();else anaRedo=[];commit(m,dragged);after();return}
@@ -857,7 +868,7 @@ boardEl.addEventListener('pointerdown',e=>{
     else if(tryMove(sel,sq,false))return;
   }
   const p=game.get(sq);
-  if(!p||p.color!==(mode==='ana'?game.turn():mode==='bri'?(BR.s?BR.s.side:'-'):mode==='open'?OP.cur.side:userColor())){sel=null;if(pre)premove=null;render();return}
+  if(!p||p.color!==(mode==='ana'?game.turn():mode==='onl'?onlMy():mode==='bri'?(BR.s?BR.s.side:'-'):mode==='open'?OP.cur.side:userColor())){sel=null;if(pre)premove=null;render();return}
   if(pre)premove=null;
   sel=sq;e.preventDefault();
   if(M==='click'){render();return}
@@ -988,7 +999,7 @@ function anaLine(l){
 }
 function analyzeLive(){
   if(!Ana.w)return;
-  if(mode==='bri'){Ana.pend=null;if(Ana.busy)Ana.w.postMessage('stop');return}
+  if(mode==='bri'||mode==='onl'){Ana.pend=null;if(Ana.busy)Ana.w.postMessage('stop');return}
   Ana.lines={};Ana.depth=0;
   if(game.game_over()||(mode==='play'&&over)){Ana.pend=null;if(Ana.busy)Ana.w.postMessage('stop');if(mode==='ana'||mode==='open'){evalW=game.in_checkmate()?(game.turn()==='w'?-99999:99999):0;drawBar()}renderAna();return}
   if(mode==='play'&&lowPower&&game.turn()===botColor){Ana.pend=null;if(Ana.busy)Ana.w.postMessage('stop');return}
@@ -1091,7 +1102,7 @@ function setMode(m){
   const prevM=mode;gen++;stopEngine();thinking=false;sel=null;promo=null;premove=null;marks.a=[];marks.s=[];mode=m;document.body.dataset.mode=m;
   document.querySelectorAll('[data-mode]').forEach(t=>{if(t.classList.contains('tab'))t.classList.toggle('on',t.dataset.mode===m)});
   flipBy[prevM]=flipped;if(flipBy[m]!=null)flipped=flipBy[m];
-  game=m==='ana'?anaGame:m==='open'?opGame:m==='bri'?briGame:playGame;if(m==='bri'&&BR.s)flipped=BR.s.side==='b';tickLast=performance.now();after();if(m==='open')renderOpen();if(m==='bri')briEnter();
+  game=m==='ana'?anaGame:m==='open'?opGame:m==='bri'?briGame:m==='onl'?onlGame:playGame;if(m==='bri'&&BR.s)flipped=BR.s.side==='b';tickLast=performance.now();after();if(m==='open')renderOpen();if(m==='bri')briEnter();if(m==='onl')onlEnter();onlTabDot();
 }
 document.querySelectorAll('.tabs .tab').forEach(t=>t.onclick=()=>setMode(t.dataset.mode));
 function jumpTo(n){const f=fullLine();n=clamp(n,0,f.length);anaGame=new Chess();for(let i=0;i<n;i++)anaGame.move(f[i]);anaRedo=f.slice(n).reverse();game=anaGame;after()}
@@ -1115,7 +1126,7 @@ $('#aflip').onclick=()=>{flipped=!flipped;drawBar();render();saveLS()};
 const playNames=()=>{const n=store.cur&&store.cur.eng?'Engine '+engElo():'Vonster';return{w:botColor==='w'?n:'Vos',b:botColor==='b'?n:'Vos'}};
 $('#aload').onclick=()=>loadLine(playGame.history(),playNames(),playGame.history().length);
 $('#areset').onclick=()=>{anaNames={w:'Blancas',b:'Negras'};anaGame=new Chess();anaRedo=[];game=anaGame;after()};
-addEventListener('keydown',e=>{if(mode==='open'||mode==='bri'||e.target.closest?.('input,textarea,select'))return;const b={ArrowLeft:'#nPrev',ArrowRight:'#nNext',Home:'#nFirst',End:'#nLast'}[e.key];if(b){e.preventDefault();$(b).click()}});
+addEventListener('keydown',e=>{if(mode==='open'||mode==='bri'||mode==='onl'||e.target.closest?.('input,textarea,select'))return;const b={ArrowLeft:'#nPrev',ArrowRight:'#nNext',Home:'#nFirst',End:'#nLast'}[e.key];if(b){e.preventDefault();$(b).click()}});
 
 /* ---------- Revisión de partida ---------- */
 const wp=s=>s>90000?100:s<-90000?0:50+50*(2/(1+Math.exp(-.00368208*s))-1);
@@ -1700,6 +1711,204 @@ $('#blindVoice').onclick=()=>{store.set.speak=!store.set.speak;saveLS();renderBl
   pk.addEventListener('click',e=>{if(e.detail===0){on({pointerType:'key',preventDefault(){}});setTimeout(off,1500)}});
   pk.addEventListener('contextmenu',e=>e.preventDefault());}
 
+/* ---------- Online con amigos ---------- */
+// Dos jugadores se encuentran con un código de 6 letras. Los mensajes viajan por el broker MQTT público
+// de HiveMQ, cifrados (AES-GCM) con una clave que sale del código: sin el código no se pueden leer ni falsificar.
+// El estado completo de la partida queda retenido en el broker, así que quien se corta puede volver a entrar.
+store.onl=Object.assign({name:'',cur:null,color:'w',tc:'0'},store.onl||{});
+const ONL={st:null,mq:null,key:null,topic:'',me:'',code:'',role:'',phase:'idle',err:'',seen:0,draw:null,rematch:null,clk:null,tick:0,info:'',arm:null,tok:0};
+let onlGame=new Chess();
+const MQ_URL='wss://broker.hivemq.com:8884/mqtt',OCODE='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)},unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rid=()=>Math.random().toString(36).slice(2,12);
+async function onlKeys(code){
+  const h=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',te.encode(s)));
+  const k=await h('vonmate-key:'+code),t=await h('vonmate-topic:'+code);
+  return{key:await crypto.subtle.importKey('raw',k,'AES-GCM',false,['encrypt','decrypt']),topic:'vonmate/v1/'+[...t.slice(0,12)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+}
+async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},ONL.key,te.encode(JSON.stringify(o))));const u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return b64(u)}
+async function unseal(s){try{const u=unb64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},ONL.key,u.slice(12))))}catch(e){return null}}
+// Cliente MQTT 3.1.1 mínimo sobre WebSocket: conectar, suscribirse y publicar (QoS 0).
+function mqConnect(onMsg,onDown){return new Promise((res,rej)=>{
+  let ws;try{ws=new WebSocket(MQ_URL,'mqtt')}catch(e){rej(e);return}
+  ws.binaryType='arraybuffer';let pid=1,ok=false,ping=null,buf=new Uint8Array(0);
+  const str=s=>{const b=te.encode(s);return[b.length>>8,b.length&255,...b]};
+  const vlen=n=>{const o=[];do{let d=n%128;n=Math.floor(n/128);if(n>0)d|=128;o.push(d)}while(n>0);return o};
+  const send=(h,body)=>{if(ws.readyState===1)ws.send(new Uint8Array([h,...vlen(body.length),...body]))};
+  ws.onopen=()=>send(0x10,[...str('MQTT'),4,2,0,30,...str('vm'+rid())]);
+  const to=setTimeout(()=>{if(!ok){try{ws.close()}catch(e){}rej(new Error('timeout'))}},9000);
+  ws.onmessage=e=>{
+    const n=new Uint8Array(e.data),m=new Uint8Array(buf.length+n.length);m.set(buf);m.set(n,buf.length);buf=m;
+    for(;;){
+      if(buf.length<2)return;let i=1,mul=1,L=0,d;
+      do{if(i>=buf.length)return;d=buf[i++];L+=(d&127)*mul;mul*=128}while(d&128);
+      if(buf.length<i+L)return;
+      const type=buf[0]>>4,fl=buf[0]&15,body=buf.slice(i,i+L);buf=buf.slice(i+L);
+      if(type===2){
+        if(body[1]!==0){rej(new Error('connack'));return}ok=true;clearTimeout(to);ping=setInterval(()=>send(0xC0,[]),20000);
+        res({sub:tp=>{const p=pid++&0xffff;send(0x82,[p>>8,p&255,...str(tp),0])},pub:(tp,s,ret)=>send(0x30|(ret?1:0),[...str(tp),...te.encode(s)]),
+          close:()=>{clearInterval(ping);ws.onclose=null;try{send(0xE0,[]);ws.close()}catch(e){}}});
+      }else if(type===3){const tl=(body[0]<<8)|body[1],tp=td.decode(body.slice(2,2+tl));let p=2+tl;if(fl&6)p+=2;onMsg(tp,td.decode(body.slice(p)),!!(fl&1))}
+    }
+  };
+  ws.onerror=()=>{};
+  ws.onclose=()=>{clearInterval(ping);clearTimeout(to);if(!ok)rej(new Error('closed'));else onDown()};
+})}
+const onlMy=()=>!ONL.st?'w':ONL.role==='host'?ONL.st.hc:(ONL.st.hc==='w'?'b':'w');
+const onlOpp=()=>ONL.st?(ONL.role==='host'?ONL.st.guest:ONL.st.host):null;
+const onlOppName=()=>{const o=onlOpp();return o&&o.name?o.name:'Tu rival'};
+const onlLive=()=>ONL.phase==='play'&&!!ONL.st&&!!ONL.st.guest&&!ONL.st.res;
+const onlCanMove=()=>onlLive()&&onlGame.turn()===onlMy()&&onlGame.history().length===ONL.st.moves.length;
+const tcClk=tc=>{if(!tc||tc==='0')return null;const [a,b]=tc.split('+').map(Number);return{w:a*60000,b:a*60000,inc:(b||0)*1000}};
+const WHY={mate:'por jaque mate',resign:'por abandono',flag:'por tiempo',agreed:'de común acuerdo',stalemate:'por ahogado',rep:'por triple repetición',mat:'por material insuficiente',fifty:'por la regla de las 50 jugadas',left:'porque tu rival se fue'};
+function onlResText(){const r=ONL.st&&ONL.st.res;if(!r)return'';if(r.r==='1/2-1/2')return'Tablas '+(WHY[r.why]||'');const won=(r.r==='1-0')===(onlMy()==='w');return won?`¡Ganaste ${WHY[r.why]||''}!`:'Perdiste '+(WHY[r.why]||'')}
+function onlAutoRes(g){if(g.in_checkmate())return{r:g.turn()==='w'?'0-1':'1-0',why:'mate'};if(g.in_stalemate())return{r:'1/2-1/2',why:'stalemate'};if(g.in_threefold_repetition())return{r:'1/2-1/2',why:'rep'};if(g.insufficient_material())return{r:'1/2-1/2',why:'mat'};if(g.in_draw())return{r:'1/2-1/2',why:'fifty'};return null}
+async function onlPublish(st){if(!ONL.mq)return;ONL.mq.pub(ONL.topic+'/g',await seal(st),true)}
+async function onlEvent(t,x){if(!ONL.mq)return;ONL.mq.pub(ONL.topic+'/e',await seal({t,id:ONL.me,gid:ONL.st?ONL.st.gid:0,...x}),false)}
+function onlWrite(ch){const st={...ONL.st,...ch,seq:ONL.st.seq+1,w:ONL.me};onlApply(st,true);onlPublish(st)}
+// Aplica un estado recibido (o propio). Orden: partida más nueva (gid) y después más reciente (seq); empate por id.
+function onlApply(o,own){
+  const s=ONL.st;
+  if(s&&!own){if(o.gid<s.gid)return;if(o.gid===s.gid&&(o.seq<s.seq||(o.seq===s.seq&&(o.w||'')>=(s.w||''))))return}
+  if(ONL.role==='guest'&&o.guest&&o.guest.id!==ONL.me){ONL.st=null;ONL.phase='full';onlStop(false);renderOnl();return}
+  const prev=s;ONL.st=o;if(o.w&&o.w!==ONL.me)ONL.seen=Date.now();
+  if(prev&&o.gid!==prev.gid){ONL.draw=null;ONL.rematch=null}
+  if(prev&&o.moves.length!==prev.moves.length)ONL.draw=null;
+  if(ONL.role==='guest'&&!o.guest){onlWrite({guest:{id:ONL.me,name:store.onl.name||''}});return}
+  if(o.guest)ONL.phase='play';else if(ONL.role==='host')ONL.phase='waiting';
+  if(prev&&prev.guest==null&&o.guest&&ONL.role==='host'&&mode==='onl')snd('ok');
+  onlSync(prev,own);
+}
+function onlSync(prev,own){
+  const o=ONL.st,h=onlGame.history(),here=mode==='onl';
+  const same=o.moves.length===h.length&&o.moves.every((m,i)=>m===h[i]);
+  if(!same){
+    const ext=o.moves.length===h.length+1&&h.every((m,i)=>m===o.moves[i]);
+    if(ext&&here){const m=onlGame.move(o.moves[o.moves.length-1]);if(m)commit(m,false)}
+    else{onlGame=new Chess();for(const m of o.moves)if(!onlGame.move(m))break;anim=null}
+    if(here)game=onlGame;
+  }
+  if(!own||!ONL.clk||(prev&&o.gid!==prev.gid))ONL.clk=o.clk?{...o.clk}:null;ONL.tick=performance.now();
+  if(o.res&&!(prev&&prev.res&&prev.gid===o.gid)&&here)snd('end');
+  const fk=o.gid+o.hc+(o.guest?1:0);if(here&&ONL.fk!==fk){ONL.fk=fk;flipped=onlMy()==='b'}
+  if(here){sel=null;render()}
+  renderOnl();onlTabDot();
+}
+function onlTabDot(){const t=document.querySelector('.tab[data-mode="onl"]');if(t)t.classList.toggle('dot',mode!=='onl'&&(onlCanMove()||ONL.draw==='in'||ONL.rematch==='in'))}
+function onlStop(bye){if(ONL.mq){if(bye)onlEvent('bye').catch(()=>{});const q=ONL.mq;ONL.mq=null;setTimeout(()=>q.close(),bye?300:0)}}
+async function onlOpen(code,role,fresh){
+  const tok=++ONL.tok;onlStop(false);
+  ONL.code=code;ONL.role=role;ONL.phase='connecting';ONL.err='';ONL.st=null;ONL.draw=null;ONL.rematch=null;ONL.clk=null;ONL.info='';
+  const cur=store.onl.cur;ONL.me=cur&&cur.code===code&&cur.role===role?cur.id:rid();
+  onlGame=new Chess();if(mode==='onl'){game=onlGame;render()}renderOnl();
+  try{
+    const k=await onlKeys(code);if(tok!==ONL.tok)return;ONL.key=k.key;ONL.topic=k.topic;
+    const mq=await mqConnect((tp,s)=>{if(tok!==ONL.tok||!s)return;unseal(s).then(o=>{if(!o||tok!==ONL.tok)return;if(tp===ONL.topic+'/g')onlApply(o,false);else if(tp===ONL.topic+'/e')onlOnEvent(o)})},()=>{if(tok!==ONL.tok)return;ONL.mq=null;ONL.info='Se cortó la conexión. Reconectando…';renderOnl();setTimeout(()=>{if(tok===ONL.tok&&store.onl.cur)onlOpen(ONL.code,ONL.role,false)},2500)});
+    if(tok!==ONL.tok){mq.close();return}
+    ONL.mq=mq;mq.sub(ONL.topic+'/#');
+    store.onl.cur={code,role,id:ONL.me};saveLS();
+    if(fresh){const hc=store.onl.color==='r'?(Math.random()<.5?'w':'b'):store.onl.color;
+      const st={v:1,gid:1,seq:1,w:ONL.me,host:{id:ONL.me,name:store.onl.name||''},guest:null,hc,tc:store.onl.tc,moves:[],clk:tcClk(store.onl.tc),res:null};onlApply(st,true);onlPublish(st)}
+    else setTimeout(()=>{if(tok===ONL.tok&&!ONL.st){ONL.phase='notfound';store.onl.cur=null;saveLS();onlStop(false);renderOnl()}},7000);
+    onlEvent('ping').catch(()=>{});
+  }catch(e){if(tok!==ONL.tok)return;ONL.phase='idle';ONL.err='No me pude conectar al servidor de partidas. Revisá tu conexión a internet y probá de nuevo.';renderOnl()}
+}
+function onlOnEvent(o){
+  if(!ONL.st||o.id===ONL.me)return;ONL.seen=Date.now();
+  if(o.gid!==ONL.st.gid&&o.t!=='ping'&&o.t!=='bye')return;
+  if(o.t==='draw'){ONL.draw='in';if(mode==='onl')snd('ok')}
+  else if(o.t==='drawno'){ONL.draw=null;ONL.info=onlOppName()+' rechazó las tablas.'}
+  else if(o.t==='rematch'){ONL.rematch='in'}
+  else if(o.t==='bye'){ONL.info=onlOppName()+' salió de la partida.';ONL.seen=0}
+  renderOnl();onlTabDot();
+}
+function onlStart(ws){
+  const moves=ONL.st.moves,nm=onlNames();if(!moves.length)return;setMode('ana');loadLine(moves,nm,0);runReview(moves,nm);
+}
+function onlNames(){const me=store.onl.name||'Vos',op=onlOppName();return onlMy()==='w'?{w:me,b:op}:{w:op,b:me}}
+function onlUser(m,dragged){
+  if(!onlLive()||m.color!==onlMy()||onlGame.history().length!==ONL.st.moves.length+1){onlGame.undo();render();return}
+  commit(m,dragged);
+  let clk=ONL.clk?{...ONL.clk}:null;if(clk){clk[m.color]+=clk.inc||0;ONL.clk={...clk}}
+  onlWrite({moves:onlGame.history(),clk,res:onlAutoRes(onlGame)});
+}
+// Relojes y presencia.
+setInterval(()=>{
+  const now=performance.now(),dt=now-ONL.tick;ONL.tick=now;
+  if(!ONL.st||!ONL.clk||!onlLive()||!ONL.st.moves.length)return;
+  const t=onlGame.turn(),my=onlMy();ONL.clk[t]-=dt;
+  if(t===my&&ONL.clk[t]<=0){ONL.clk[t]=0;onlWrite({res:{r:my==='w'?'0-1':'1-0',why:'flag'},clk:{...ONL.clk}})}
+  else if(t!==my&&ONL.clk[t]<=-2500){ONL.clk[t]=0;onlWrite({res:{r:my==='w'?'1-0':'0-1',why:'flag'},clk:{...ONL.clk}})}
+  if(mode==='onl')renderClocks();
+},200);
+setInterval(()=>{if(ONL.mq&&ONL.st)onlEvent('ping').catch(()=>{});if(mode==='onl'&&ONL.phase==='play')renderOnl()},8000);
+function onlPresence(){if(!ONL.st||!ONL.st.guest||ONL.st.res)return'';if(!ONL.mq)return'Sin conexión';return Date.now()-ONL.seen<25000?'':onlOppName()+' no responde…'}
+function renderOnl(){
+  const box=$('#onlBox');if(!box)return;const P=ONL.phase,st=ONL.st,O=store.onl;let h='';
+  const seg=(k,opts,cur)=>`<div class="seg">${opts.map(([v,l])=>`<button class="tab${cur===v?' on':''}" data-${k}="${v}">${l}</button>`).join('')}</div>`;
+  if(P==='idle'||P==='notfound'||P==='full'){
+    const warn=P==='notfound'?'No encontré esa partida. Revisá el código (o pedile a tu amigo que la cree de nuevo).':P==='full'?'Esa partida ya tiene dos jugadores.':ONL.err;
+    h=`<p class="lbl">Jugar online con un amigo</p><p class="msg" style="margin:0 0 12px">Uno crea la partida y le pasa el código al otro. No hace falta cuenta.</p>
+    ${warn?`<p class="onl-err">${esc(warn)}</p>`:''}
+    <label class="lbl" for="onlName">Tu nombre (lo ve tu rival)</label><input class="onl-in" id="onlName" maxlength="20" value="${esc(O.name)}" placeholder="Opcional" autocomplete="off">
+    <p class="lbl" style="margin-top:12px">Jugás con</p>${seg('oc',[['w','Blancas'],['b','Negras'],['r','Al azar']],O.color)}
+    <p class="lbl" style="margin-top:10px">Reloj</p>${seg('otc',[['0','Sin reloj'],['3+2','3+2'],['5+0','5 min'],['10+0','10 min']],O.tc)}
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="onlCreate">Crear partida</button></div>
+    <p class="lbl" style="margin-top:18px">¿Te pasaron un código?</p>
+    <form class="onl-join" id="onlJoin" autocomplete="off"><input class="onl-in code" id="onlCode" maxlength="6" placeholder="Código" autocapitalize="characters" autocorrect="off" spellcheck="false" value="${esc(ONL.pre||'')}"><button class="btn pri" type="submit">Unirme</button></form>`;
+  }else if(P==='connecting'){h=`<p class="lbl">Online</p><p class="abest">Conectando…</p><p class="msg">Partida ${esc(ONL.code)}</p><div class="row" style="margin-top:12px"><button class="btn" id="onlLeave">Cancelar</button></div>`}
+  else if(P==='waiting'){
+    h=`<p class="lbl">Tu partida está lista</p><p class="onl-code" aria-label="Código ${esc(ONL.code.split('').join(' '))}">${esc(ONL.code)}</p>
+    <p class="msg" style="margin:0">Pasale este código a tu amigo. Cuando entre, empieza la partida. Jugás con <b>${onlMy()==='w'?'blancas':'negras'}</b>${st&&st.tc!=='0'?` · reloj ${esc(st.tc.replace('+0',' min'))}`:''}.</p>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="onlShare">${navigator.share?'Compartir':'Copiar invitación'}</button><button class="btn" id="onlLeave">Cancelar</button></div>`;
+  }else if(P==='play'&&st){
+    const pres=onlPresence(),res=onlResText();
+    h=`<div class="lh"><p class="lbl">Online · partida ${esc(ONL.code)}</p><span class="sync">${st.res?'':pres?`<span class="onl-off">${esc(pres)}</span>`:'<span class="onl-on">conectado</span>'}</span></div>
+    <p class="abest" style="margin-bottom:4px">Contra ${esc(onlOppName())}</p><p class="msg" style="margin:0">Jugás con ${onlMy()==='w'?'blancas':'negras'}${st.tc!=='0'?` · reloj ${esc(st.tc.replace('+0',' min'))}`:''}</p>`;
+    if(ONL.info)h+=`<p class="msg">${esc(ONL.info)}</p>`;
+    if(res){
+      h+=`<p class="onl-res">${esc(res)}</p>`;
+      h+=ONL.rematch==='in'?`<p class="msg">${esc(onlOppName())} quiere la revancha.</p><div class="row" style="margin-top:8px"><button class="btn pri" id="onlRematchOk">Aceptar revancha</button></div>`
+        :`<div class="row" style="margin-top:10px"><button class="btn pri" id="onlRematch"${ONL.rematch==='out'?' disabled':''}>${ONL.rematch==='out'?'Revancha pedida…':'Revancha'}</button><button class="btn" id="onlReview">Revisar partida</button></div>`;
+      h+=`<div class="row"><button class="btn" id="onlPgn">Copiar PGN</button><button class="btn" id="onlLeave">Salir</button></div>`;
+    }else{
+      if(ONL.draw==='in')h+=`<p class="msg">${esc(onlOppName())} te ofrece tablas.</p><div class="row" style="margin-top:8px"><button class="btn pri" id="onlDrawOk">Aceptar tablas</button><button class="btn" id="onlDrawNo">Rechazar</button></div>`;
+      h+=`<div class="row" style="margin-top:12px"><button class="btn" id="onlDraw"${ONL.draw==='out'||st.moves.length<2?' disabled':''}>${ONL.draw==='out'?'Tablas ofrecidas…':'Ofrecer tablas'}</button><button class="btn${ONL.arm==='resign'?' warn':''}" id="onlResign">${ONL.arm==='resign'?'¿Seguro? Tocá otra vez':'Rendirse'}</button></div>`;
+    }
+  }
+  box.innerHTML=h;
+  const pr=$('#onlPrompt');let t='',sub='',cl='';
+  if(P==='play'&&st){const res=onlResText();if(res){t=res;cl=res.startsWith('¡')?'good':''}else if(onlCanMove()){t='Tu turno';sub=onlGame.in_check()?'Estás en jaque':''}else{t=`Juega ${onlOppName()}…`;sub=onlPresence()}}
+  else if(P==='waiting'){t='Esperando a tu amigo…';sub='Código '+ONL.code}
+  else if(P==='connecting')t='Conectando…';
+  else{t='Jugá online con un amigo';sub='Creá una partida o unite con un código.'}
+  pr.className='opprompt onl-only '+cl;pr.innerHTML=`<b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:''}`;
+}
+function onlEnter(){game=onlGame;if(ONL.st){flipped=onlMy()==='b';ONL.fk=ONL.st.gid+ONL.st.hc+(ONL.st.guest?1:0)}if(store.onl.cur&&!ONL.mq&&ONL.phase!=='connecting'&&ONL.phase!=='play'&&ONL.phase!=='waiting')onlOpen(store.onl.cur.code,store.onl.cur.role,false);render();renderOnl();onlTabDot()}
+function onlLeave(){onlStop(true);store.onl.cur=null;saveLS();ONL.tok++;ONL.st=null;ONL.phase='idle';ONL.info='';ONL.err='';onlGame=new Chess();if(mode==='onl'){game=onlGame;flipped=false;render()}renderOnl();onlTabDot()}
+$('#onlBox').addEventListener('input',e=>{if(e.target.id==='onlName'){store.onl.name=e.target.value.trim().slice(0,20);saveLS()}if(e.target.id==='onlCode'){const v=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(v!==e.target.value)e.target.value=v;ONL.pre=v}});
+$('#onlBox').addEventListener('submit',e=>{if(e.target.id!=='onlJoin')return;e.preventDefault();const c=($('#onlCode').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){ONL.err='El código tiene 6 letras o números.';renderOnl();return}ONL.pre='';audio();onlOpen(c,'guest',false)});
+$('#onlBox').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.oc){store.onl.color=b.dataset.oc;saveLS();renderOnl();return}
+  if(b.dataset.otc){store.onl.tc=b.dataset.otc;saveLS();renderOnl();return}
+  const id=b.id;
+  if(id==='onlCreate'){audio();let c='';const r=crypto.getRandomValues(new Uint8Array(6));for(const x of r)c+=OCODE[x%OCODE.length];onlOpen(c,'host',true);return}
+  if(id==='onlLeave'){if(onlLive()&&ONL.st.moves.length){onlWrite({res:{r:onlMy()==='w'?'0-1':'1-0',why:'resign'}})}onlLeave();return}
+  if(id==='onlShare'){const url=location.protocol==='https:'?location.origin+location.pathname+'?partida='+ONL.code:'https://vonder717.github.io/vonmate/?partida='+ONL.code,txt=`¿Jugamos al ajedrez en VonMate? Entrá a Online y poné el código ${ONL.code}`;
+    if(navigator.share)navigator.share({title:'VonMate',text:txt,url}).catch(()=>{});else copyText(txt+'\n'+url,b);return}
+  if(id==='onlResign'){if(ONL.arm!=='resign'){ONL.arm='resign';renderOnl();setTimeout(()=>{if(ONL.arm==='resign'){ONL.arm=null;renderOnl()}},3500);return}ONL.arm=null;onlWrite({res:{r:onlMy()==='w'?'0-1':'1-0',why:'resign'}});return}
+  if(id==='onlDraw'){ONL.draw='out';onlEvent('draw');renderOnl();return}
+  if(id==='onlDrawOk'){ONL.draw=null;onlWrite({res:{r:'1/2-1/2',why:'agreed'}});return}
+  if(id==='onlDrawNo'){ONL.draw=null;onlEvent('drawno');renderOnl();return}
+  if(id==='onlRematch'){ONL.rematch='out';onlEvent('rematch');renderOnl();return}
+  if(id==='onlRematchOk'){const s=ONL.st;onlWrite({gid:s.gid+1,seq:0,hc:s.hc==='w'?'b':'w',moves:[],clk:tcClk(s.tc),res:null});return}
+  if(id==='onlReview'){onlStart();return}
+  if(id==='onlPgn'){const r=ONL.st.res;copyText(pgnOf(ONL.st.moves,onlNames(),r&&r.r).replace('Partida contra Vonster','Partida online').replace('[Site "Vonster"]','[Site "VonMate online"]'),b);return}
+});
+{const q=new URLSearchParams(location.search).get('partida');if(q&&/^[A-Za-z0-9]{6}$/.test(q)){ONL.pre=q.toUpperCase();setTimeout(()=>setMode('onl'),0)}}
+
 /* ---------- Brillantes ---------- */
 // Puzzles de la base abierta de Lichess (CC0) en los que la primera jugada entrega material
 // y Stockfish 17 confirma que es la única que gana (ver tools/ y brillantes.json).
@@ -1804,6 +2013,7 @@ function drawIcon(){return ICON_PNG}
       {label:'Análisis',accelerator:'CmdOrCtrl+2',click:()=>setMode('ana')},
       {label:'Aperturas',accelerator:'CmdOrCtrl+3',click:()=>setMode('open')},
       {label:'Brillantes',accelerator:'CmdOrCtrl+4',click:()=>setMode('bri')},
+      {label:'Online',accelerator:'CmdOrCtrl+5',click:()=>setMode('onl')},
       {type:'separator'},
       {label:'Nueva partida con blancas',accelerator:'CmdOrCtrl+N',click:()=>newGame('w')},
       {label:'Nueva partida con negras',accelerator:'CmdOrCtrl+Shift+N',click:()=>newGame('b')},
@@ -1848,7 +2058,7 @@ if(!game.history().length)say(greet());
   $('#sync').textContent='Guardado en tu cuenta';saveLS();renderLearn();drawMoves();
 }catch(e){}})();
 
-window.__op=()=>OP;window.__br=()=>BR;window.__fg={game:()=>game,user:san=>{const g=game,fen=g.fen(),ply=g.history().length;const m=g.move(san);if(m){if(mode==='play'&&store.cur)store.cur.um.push({p:ply,ph:phaseOf(fen,ply),l:null,q:hasQueens(fen)?1:0,o:centerPawns(fen)<=2?1:0,t:0});commit(m,false);after()}return!!m},state:()=>({thinking,over,evalW,say:sayEl.textContent,level:levelNow(),eng:Eng.kind,mode}),store:()=>store,review:()=>review};
+window.__op=()=>OP;window.__br=()=>BR;window.__onl=()=>ONL;window.__fg={game:()=>game,user:san=>{const g=game,fen=g.fen(),ply=g.history().length;const m=g.move(san);if(m){if(mode==='play'&&store.cur)store.cur.um.push({p:ply,ph:phaseOf(fen,ply),l:null,q:hasQueens(fen)?1:0,o:centerPawns(fen)<=2?1:0,t:0});commit(m,false);after()}return!!m},state:()=>({thinking,over,evalW,say:sayEl.textContent,level:levelNow(),eng:Eng.kind,mode}),store:()=>store,review:()=>review};
 }
 // Versión para iPhone/web: guarda la app para usarla sin internet y baja sola cada versión nueva.
 // Avisa cuando terminó de guardarse (ya anda sin internet) y cuando llegó una versión nueva.
