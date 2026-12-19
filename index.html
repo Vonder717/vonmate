@@ -53,7 +53,7 @@ h1{margin:0;font:600 clamp(34px,4.4vw,48px)/1 var(--serif);letter-spacing:.01em}
 
 <style>
 .game{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;align-items:flex-start;padding:14px max(4vw,16px) 40px;max-width:1240px;margin:auto;--bs:max(280px,min(620px,calc(100vw - 2*max(4vw,16px) - 32px)))}
-@media(min-width:960px){.game{--bs:max(400px,min(620px,calc(100vh - 230px)))}body[data-mode=ana] .game{--bs:max(380px,min(620px,calc(100vh - 300px)))}}
+@media(min-width:960px){.game{--bs:max(400px,min(620px,calc(100vh - 230px)))}body[data-mode=ana] .game{--bs:max(380px,min(620px,calc(100vh - 300px)))}body.blind[data-mode=play] .game{--bs:max(340px,min(600px,calc(100vh - 470px)))}}
 .bw{display:grid;grid-template-columns:22px var(--bs);grid-template-rows:auto var(--bs) auto auto;column-gap:10px;row-gap:8px;flex:none;position:sticky;top:12px}
 @media(max-width:959px){.bw{position:static}}
 .clock{grid-column:2;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:40px;padding:4px 12px;border-radius:8px;background:var(--pan);border:1px solid var(--line)}
@@ -96,7 +96,17 @@ body.nobar .bar{display:none}body.nobar .bw{grid-template-columns:0 var(--bs);co
 .coach .cb{width:34px;height:34px;font-size:14px}
 .navb{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 body:is([data-mode=open],[data-mode=bri]) .pa-only,body[data-mode=play] #coach{display:none!important}
-body[data-mode=bri] #bar{visibility:hidden}body[data-mode=bri] #movesBox{display:none}
+body[data-mode=bri] #bar{visibility:hidden}
+.blindbar,.blindcard{display:none}
+body.blind[data-mode=play] .blindbar{display:grid;gap:8px}body.blind[data-mode=play] #bar{visibility:hidden}
+.blindbar form{display:flex;gap:6px}.blindbar input{flex:1 1 auto;min-width:0;min-height:48px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:600 19px/1 Archivo,sans-serif}
+.blindbar input:focus{outline:2px solid var(--acc);outline-offset:1px}.blindbar .btn{flex:none}
+.blindbar .bmsg{margin:0;color:var(--mut);font-size:14px;min-height:1.3em}.blindbar .bmsg.bad{color:var(--blun)}
+.blast{margin:0;padding:10px 14px;border-radius:10px;background:var(--pan);border:1px solid var(--line);font:600 20px/1.25 var(--serif)}.blast small{display:block;font:400 14px/1.4 Archivo,sans-serif;color:var(--mut)}
+body.blind-hide[data-mode=play] .board{visibility:hidden}
+body.blind-hide[data-mode=play] .blindcard{display:grid;grid-column:2;grid-row:2;place-content:center;justify-items:center;gap:10px;text-align:center;padding:20px;border-radius:6px;background:var(--pan);border:1px solid var(--line)}
+.blindcard svg{width:56px;height:56px;color:var(--mut)}.blindcard b{font:600 clamp(26px,calc(var(--bs)/11),54px)/1.1 var(--serif)}.blindcard span{color:var(--mut);font-size:15px}
+#peek{touch-action:none;user-select:none;-webkit-user-select:none}body[data-mode=bri] #movesBox{display:none}
 #nBar{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600}#nBar svg{width:20px;height:20px}#nBar[aria-pressed=false]{color:var(--mut)}#nBar[aria-pressed=false] .on,#nBar[aria-pressed=true] .off{display:none}
 .board.viewing{outline:3px solid var(--acc);outline-offset:2px}
 .navb button{min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--pan);cursor:pointer;display:grid;place-items:center}
@@ -123,10 +133,17 @@ body[data-mode=bri] #bar{visibility:hidden}body[data-mode=bri] #movesBox{display
     <div class="clock" id="ctop" style="grid-row:1"><span class="cn">Vonster</span><span class="ct"></span></div>
     <div class="bar" id="bar" aria-label="Barra de evaluación"><div class="fill" id="fill"></div><span id="evl" class="lo">0.0</span></div>
     <div class="board" id="board" aria-label="Tablero"></div>
+    <div class="blindcard" id="blindCard" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10.5 10.5 0 0 1 12 5c5 0 9 4.5 10 7a13 13 0 0 1-3.2 4.2M6.2 6.2A13 13 0 0 0 2 12c1 2.5 5 7 10 7a10 10 0 0 0 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><b id="bcLast"></b><span id="bcInfo"></span></div>
     <div class="clock" id="cbot" style="grid-row:3"><span class="cn">Vos</span><span class="ct"></span></div>
     <div class="opprompt open-only" id="opPrompt" hidden style="grid-column:2;grid-row:4"></div>
     <div class="opprompt bri-only" id="briPrompt" style="grid-column:2;grid-row:4"></div>
     <div class="anav pa-only">
+      <div class="blindbar" id="blindBar">
+        <p class="blast" id="blindLast"></p>
+        <form id="blindForm" autocomplete="off"><input id="blindIn" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Tu jugada: e4, Cf3…" aria-label="Escribí tu jugada"><button class="btn pri" type="submit">Jugar</button></form>
+        <div class="row" style="margin:0"><button class="btn" type="button" id="peek" title="Mantené apretado para ver las piezas">Espiar</button><button class="btn" type="button" id="blindVoice" aria-pressed="true">Voz: sí</button></div>
+        <p class="bmsg" id="blindMsg" role="status"></p>
+      </div>
       <div class="coach" id="coach" hidden><span class="cb" id="coachB"></span><div><b id="coachT"></b><small id="coachS"></small></div></div>
       <div class="navb">
         <button id="nBar" aria-pressed="true" aria-label="Barra de evaluación" title="Mostrar u ocultar la barra de evaluación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="18" rx="1.5"/><path class="on" d="M9 13h6v6.5a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 19.5z" fill="currentColor"/><path class="off" d="M4 4l16 16"/></svg><span>Barra</span></button>
@@ -222,6 +239,8 @@ body[data-mode=open] #opBody{display:grid;gap:14px}
       </div>
       <p class="lbl">Reloj</p>
       <div class="seg" id="tc"><button class="tab" data-tc="0">Sin reloj</button><button class="tab" data-tc="3+2">3+2</button><button class="tab" data-tc="5+0">5 min</button><button class="tab" data-tc="10+0">10 min</button></div>
+      <p class="lbl">A ciegas</p>
+      <div class="seg" id="blindSeg"><button class="tab" data-blind="off">Normal</button><button class="tab" data-blind="pieces">Sin piezas</button><button class="tab" data-blind="board">Sin tablero</button></div>
       <p class="lbl">Nueva partida, jugás con:</p>
       <div class="row">
         <button class="btn" data-new="w">Blancas</button>
@@ -368,7 +387,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const boardEl=$('#board'),statusEl=$('#status'),whoEl=$('#who'),openEl=$('#opening'),sayEl=$('#say'),movesEl=$('#moves');
 const FILES='abcdefgh',rnd=(a,b)=>a+Math.random()*(b-a),sleep=ms=>new Promise(r=>setTimeout(r,ms)),any=a=>a[Math.random()*a.length|0],clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const VAL={p:1,n:3,b:3,r:5,q:9,k:0};
-let mode='play',anaRedo=[],playGame=new Chess(),anaGame=new Chess(),game=playGame,botColor='b',flipped=false,sel=null,gen=0,thinking=false,evalW=20,drag=null,promo=null,over=false,pending=null,react='',lastTrap=false,anim=null,saidC4=false,pview=null;
+let mode='play',anaRedo=[],playGame=new Chess(),anaGame=new Chess(),game=playGame,botColor='b',flipped=false,sel=null,gen=0,thinking=false,evalW=20,drag=null,promo=null,over=false,pending=null,react='',lastTrap=false,anim=null,saidC4=false,pview=null,blindPeek=false;
 let anaNames={w:'Blancas',b:'Negras'},review=null,revGen=0;
 const userColor=()=>botColor==='w'?'b':'w';
 const key=f=>f.split(' ').slice(0,4).join(' ');
@@ -379,7 +398,7 @@ const lowPower=(navigator.hardwareConcurrency||2)<=4;
 const LS='vonder-v2';
 let store={games:[],profile:null,cur:null};
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&Array.isArray(s.games))store=s;else{const o=JSON.parse(localStorage.getItem('fegatello-v1')||'null');if(o)store.cur={id:mkid(),t:Date.now(),bot:o.b,moves:o.m||[],um:[]}}}catch(e){}
-const DEF={tc:'0',rival:'v',engElo:1500,engAdapt:false,engOpen:'',snd:true,vol:70,board:'green',coords:true,lastmove:true,legal:true,anim:'normal',bar:true,notation:'en',premove:true,autoQueen:false,moveMethod:'both',autoFlip:true,confirmNew:true,speed:'natural',talk:true,showLevel:true,theme:'auto'};
+const DEF={tc:'0',rival:'v',engElo:1500,engAdapt:false,engOpen:'',snd:true,vol:70,board:'green',coords:true,lastmove:true,legal:true,anim:'normal',bar:true,notation:'en',premove:true,autoQueen:false,moveMethod:'both',autoFlip:true,confirmNew:true,speed:'natural',talk:true,showLevel:true,theme:'auto',blind:'off',speak:true};
 store.set=Object.assign({...DEF},store.set||{});
 function saveLS(){if(store.cur)store.cur.moves=playGame.history();try{localStorage.setItem(LS,JSON.stringify({...store,ana:[...anaGame.history(),...[...anaRedo].reverse()],anaAt:anaGame.history().length,anaNames,flip:flipped,e:evalW}))}catch(e){}}
 let pref=null,gref=null;const wq=[];let wbusy=false;
@@ -667,6 +686,7 @@ function commit(m,dragged){
   anim=dragged?null:{from:m.from,to:m.to};
   const c=mode==='play'&&store.cur&&store.cur.clk;if(c)c[m.color]+=c.inc;
   snd(game.game_over()?'end':game.in_check()?'check':m.captured?'cap':'move');
+  if(mode==='play'&&store.set.blind!=='off'&&m.color===botColor)blindSay(m);
 }
 
 /* ---------- Tablero ---------- */
@@ -675,14 +695,14 @@ const marks={a:[],s:[],fen:''},MKC={o:'rgb(255 170 0/.8)',g:'rgb(105 170 70/.85)
 function drawMarks(tmp){const m=$('#marks');if(!m)return;m.innerHTML=[...marks.a,...(tmp?[tmp]:[])].map(a=>arrowSvg(a.u,MKC[a.c],.16)).join('')}
 function render(){
   if((marks.a.length||marks.s.length)&&mode!=='play'&&game.fen()!==marks.fen){marks.a=[];marks.s=[]}
-  const V=viewing()?viewBoard():game;boardEl.classList.toggle('viewing',V!==game);
-  const last=store.set.lastmove?V.history({verbose:true}).slice(-1)[0]:null,pre=!!sel&&!canMove()&&canPremove(),tg=!sel||!store.set.legal||V!==game?[]:pre?premoveTargets(sel).map(to=>({to,pre:1})):game.moves({square:sel,verbose:true});
-  let ks=null;if(V.in_check())for(const f of FILES)for(let r=1;r<9;r++){const p=V.get(f+r);if(p&&p.type==='k'&&p.color===V.turn())ks=f+r}
+  const V=viewing()?viewBoard():game;boardEl.classList.toggle('viewing',V!==game);const BL=blindLvl();
+  const last=!BL&&store.set.lastmove?V.history({verbose:true}).slice(-1)[0]:null,pre=!!sel&&!canMove()&&canPremove(),tg=!sel||BL||!store.set.legal||V!==game?[]:pre?premoveTargets(sel).map(to=>({to,pre:1})):game.moves({square:sel,verbose:true});
+  let ks=null;if(!BL&&V.in_check())for(const f of FILES)for(let r=1;r<9;r++){const p=V.get(f+r);if(p&&p.type==='k'&&p.color===V.turn())ks=f+r}
   let h='',bq=null,bc=null;
   if(mode==='ana'&&review&&review.done){const L=fullLine(),cu=game.history().length,rv=prefixLen(review.moves,L);if(cu>0&&cu<=rv&&review.cls[cu-1]){bc=review.cls[cu-1];const lm=game.history({verbose:true}).slice(-1)[0];bq=lm&&lm.to}}
   if(mode==='bri'&&BR.s&&BR.s.badge&&BR.s.badge.ply===game.history().length){bq=BR.s.badge.sq;bc='brilliant'}
   for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-    const fi=flipped?7-c:c,rk=flipped?r+1:8-r,sq=FILES[fi]+rk,p=V.get(sq),t=tg.find(m=>m.to===sq);
+    const fi=flipped?7-c:c,rk=flipped?r+1:8-r,sq=FILES[fi]+rk,p=BL?null:V.get(sq),t=tg.find(m=>m.to===sq);
     let cl='sq '+((fi+rk)%2===1?'d':'l');
     if(last&&(last.from===sq||last.to===sq))cl+=' lm';if(sq===sel)cl+=' sel';if(sq===ks)cl+=' chk';if(t)cl+=t.pre?' pdot':t.captured?' cap':' dot';if(premove&&(premove.from===sq||premove.to===sq))cl+=' pm';if(drag&&drag.from===sq)cl+=' lift';const mk=marks.s.find(x=>x.sq===sq);if(mk)cl+=' sqmk mk-'+mk.c;
     h+=`<div class="${cl}" data-sq="${sq}">${p?`<i class="p ${p.color}${p.type.toUpperCase()}"></i>`:''}${c===0?`<b class="rk">${rk}</b>`:''}${r===7?`<b class="fl">${FILES[fi]}</b>`:''}${sq===bq?`<span class="badge c-${bc}">${ICON[bc]}</span>`:''}</div>`;
@@ -695,7 +715,7 @@ function render(){
   if(anim){const el=boardEl.querySelector(`[data-sq="${anim.to}"] .p`);if(el){const [fx,fy]=sqXY(anim.from),[tx,ty]=sqXY(anim.to);el.style.zIndex=4;el.style.transform=`translate(${(fx-tx)*100}%,${(fy-ty)*100}%)`;el.getBoundingClientRect();el.style.transition=`transform ${{none:0,fast:.1,normal:.18,slow:.3}[store.set.anim]??.18}s ease-out`;el.style.transform=''}anim=null}
   if(promo)$('#promo').classList.add('on');
   if(mode==='play'&&over&&!over.seen){$('#endT').textContent=over.t;$('#endQ').textContent=over.q;$('#endP').textContent=over.p;$('#end').classList.add('on')}
-  drawMoves();renderClocks();
+  drawMoves();renderClocks();renderBlind();
   if(mode==='open')setTimeout(openEval,0);
 }
 const LBL={brilliant:'Brillante',great:'Gran jugada',best:'La mejor',exc:'Excelente',good:'Buena',book:'Teórica',inac:'Imprecisión',mist:'Error',miss:'Oportunidad perdida',blun:'Error grave'};
@@ -831,7 +851,7 @@ boardEl.addEventListener('pointerdown',e=>{
   if(viewing()){pvGo(playGame.history().length);return}
   const s=e.target.closest('[data-sq]');if(!s)return;const sq=s.dataset.sq;
   const can=canMove(),pre=!can&&canPremove();if(!can&&!pre)return;
-  const M=store.set.moveMethod;
+  const M=blindLvl()?'click':store.set.moveMethod;
   if(sel&&sel!==sq&&M!=='drag'){
     if(pre){if(premoveTargets(sel).includes(sq)){premove={from:sel,to:sq};sel=null;render();return}}
     else if(tryMove(sel,sq,false))return;
@@ -1558,7 +1578,8 @@ const SETS=[
   {k:'autoQueen',t:'Coronar siempre en dama',type:'sw'},
   {k:'moveMethod',t:'Forma de mover las piezas',type:'seg',opts:[['both','Arrastrar o clic'],['drag','Arrastrar'],['click','Clic']]},
   {k:'autoFlip',t:'Girar el tablero al jugar con negras',type:'sw'},
-  {k:'confirmNew',t:'Confirmar antes de abandonar una partida',type:'sw'}]],
+  {k:'confirmNew',t:'Confirmar antes de abandonar una partida',type:'sw'},
+  {k:'speak',t:'Decir en voz alta las jugadas del rival',d:'Cuando jugás a ciegas.',type:'sw'}]],
  ['Vonster',[
   {k:'speed',t:'Velocidad de juego (sin reloj)',type:'seg',opts:[['fast','Rápido'],['natural','Natural'],['slow','Pensativo']]},
   {k:'talk',t:'Comentarios de Vonster',type:'sw'},
@@ -1614,6 +1635,70 @@ $('#resign').onclick=e=>{
   gen++;stopEngine();thinking=false;premove=null;sel=null;store.cur.resigned=true;snd('end');after();
 };
 function syncResign(){const b=$('#resign');if(b)b.disabled=mode!=='play'||!!over}
+
+/* ---------- A ciegas ---------- */
+// Jugar sin ver las piezas (o sin ver el tablero): se escribe la jugada, se escucha la del rival
+// y "Espiar" muestra la posición mientras se mantiene apretado. Al terminar la partida se ve todo.
+function blindLvl(){return mode==='play'&&store.set.blind!=='off'&&!over&&!blindPeek?store.set.blind:null}
+const PZW={k:'rey',q:'dama',r:'torre',b:'alfil',n:'caballo',p:'peón'};
+function moveWords(m){
+  let w;const sq=x=>x[0]+' '+x[1];
+  if(m.san.startsWith('O-O-O'))w='enroque largo';else if(m.san.startsWith('O-O'))w='enroque corto';
+  else{w=m.piece==='p'?(m.captured?'peón '+m.from[0]+' toma '+sq(m.to):sq(m.to)):PZW[m.piece]+(m.captured?' toma ':' ')+sq(m.to);if(m.promotion)w+=', corona '+PZW[m.promotion]}
+  return w+(m.san.includes('#')?', jaque mate':m.san.includes('+')?', jaque':'');
+}
+let esVoice=null;
+function speak(t){
+  if(!store.set.speak||!window.speechSynthesis||!t)return;
+  try{const S=speechSynthesis;if(!esVoice){const v=S.getVoices();esVoice=v.find(x=>/^es[-_](AR|419|US|MX)/i.test(x.lang))||v.find(x=>/^es/i.test(x.lang))||null}
+    S.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=esVoice?esVoice.lang:'es-ES';if(esVoice)u.voice=esVoice;u.rate=.95;S.speak(u)}catch(e){}
+}
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{esVoice=null};
+function blindSay(m){speak(moveWords(m))}
+// Interpreta lo escrito: notación inglesa o española (Cf3, Ad3, O-O, e8=D), o casillas (e2e4).
+function parseTyped(t){
+  t=t.trim().replace(/[+#!?\s]/g,'').replace(/0/g,'O').replace(/^([a-h][1-8])-([a-h][1-8])/i,'$1$2');
+  if(/^o-o(-o)?$/i.test(t))t=t.toUpperCase();if(!t)return null;
+  const ES={R:'K',D:'Q',T:'R',A:'B',C:'N'};
+  const es=t.replace(/^[RDTAC]/,c=>ES[c]).replace(/=?([DTAC])$/,(x,c)=>/[a-h][18]=?[DTAC]$/.test(t)?'='+ES[c]:x);
+  const up=x=>x.replace(/^([kqrn])(?=[a-h1-8x])/,c=>c.toUpperCase()),low=x=>x.replace(/^[C-H](?=[1-8x])/,c=>c.toLowerCase());
+  const tries=store.set.notation==='es'?[es,t]:[t,es];
+  for(const x of [...tries,...tries.map(up),...tries.map(low)]){const m=new Chess(game.fen()).move(x,{sloppy:true});if(m)return m}
+  return null;
+}
+function blindMsg(t,bad){const el=$('#blindMsg');if(el){el.textContent=t||'';el.classList.toggle('bad',!!bad)}}
+function renderBlind(){
+  const on=mode==='play'&&store.set.blind!=='off',BL=blindLvl();
+  document.body.classList.toggle('blind',on);document.body.classList.toggle('blind-hide',BL==='board');
+  document.querySelectorAll('[data-blind]').forEach(b=>b.classList.toggle('on',b.dataset.blind===store.set.blind));
+  const vb=$('#blindVoice');if(vb){vb.textContent='Voz: '+(store.set.speak?'sí':'no');vb.setAttribute('aria-pressed',String(!!store.set.speak));vb.hidden=!window.speechSynthesis}
+  if(!on)return;
+  const h=playGame.history({verbose:true}),lm=h[h.length-1],n=Math.floor(h.length/2)+1;
+  const who=lm?(lm.color===botColor?(isEng()?'El engine':'Vonster')+' jugó':'Jugaste'):'';
+  const turn=over?over.t:playGame.turn()===userColor()?(playGame.in_check()?'Te toca: estás en jaque':'Te toca'):thinking?'Piensa el rival…':'Juega el rival';
+  const peeks=store.cur&&store.cur.peeks?` · espiaste ${store.cur.peeks} ${store.cur.peeks===1?'vez':'veces'}`:'';
+  $('#blindLast').innerHTML=lm?`${esc(who)} <b>${esc(fs(lm.san))}</b><small>${esc(turn)} · jugada ${n}${peeks}</small>`:`<b>${esc(turn)}</b><small>Jugás con ${userColor()==='w'?'blancas':'negras'}. Escribí la jugada o tocá las casillas${store.set.blind==='board'?'':' (las piezas no se ven)'}.</small>`;
+  $('#bcLast').textContent=lm?fs(lm.san):'A ciegas';$('#bcInfo').textContent=lm?`${who} · ${turn}`:turn;
+}
+$('#blindForm').addEventListener('submit',e=>{
+  e.preventDefault();const inp=$('#blindIn'),t=inp.value;if(!t.trim())return;
+  if(mode!=='play')return;if(viewing())pvGo(playGame.history().length);
+  if(over){blindMsg('La partida terminó.',true);return}
+  if(!canMove()){blindMsg('Esperá: todavía juega el rival.',true);return}
+  const m=parseTyped(t);
+  if(!m){blindMsg(`«${t.trim()}» no es una jugada legal en esta posición.`,true);snd('low');inp.select();return}
+  inp.value='';blindMsg(`Jugaste ${fs(m.san)}.`);doMove(m.from,m.to,m.promotion||'q',false);
+});
+document.querySelectorAll('[data-blind]').forEach(b=>b.onclick=()=>{
+  store.set.blind=b.dataset.blind;saveLS();sel=null;blindMsg('');render();
+  if(store.set.blind!=='off'){audio();if(matchMedia('(pointer:fine)').matches)setTimeout(()=>$('#blindIn').focus(),50)}
+});
+$('#blindVoice').onclick=()=>{store.set.speak=!store.set.speak;saveLS();renderBlind();if(store.set.speak)speak('Voz activada')};
+{const pk=$('#peek'),on=e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();if(blindPeek)return;blindPeek=true;if(store.cur)store.cur.peeks=(store.cur.peeks||0)+1;render()},
+  off=()=>{if(!blindPeek)return;blindPeek=false;saveLS();render()};
+  pk.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(t=>pk.addEventListener(t,off));
+  pk.addEventListener('click',e=>{if(e.detail===0){on({pointerType:'key',preventDefault(){}});setTimeout(off,1500)}});
+  pk.addEventListener('contextmenu',e=>e.preventDefault());}
 
 /* ---------- Brillantes ---------- */
 // Puzzles de la base abierta de Lichess (CC0) en los que la primera jugada entrega material
