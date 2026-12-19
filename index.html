@@ -1437,7 +1437,7 @@ async function renderOpen(){
   const M=MODES.find(m=>m.id===S.mode);let stats='',body='',btns='';
   if(S.mode==='learn')stats=S.L?`Línea ${S.L.no} de ${c.lines.length} · ${esc((c.chapters.find(x=>x.id===S.L.ch)||{}).t||'')}`:'';
   if(S.mode==='practice')stats=`Repaso ${S.count+1}${S.queue?` · quedan ${S.queue.length}`:''}`;
-  if(S.mode==='drill')stats=`Racha: <b>${S.streak}</b> · mejor ${rec('drill')} · vuelta ${S.round||1}: ${S.seen||0}/${S.deckN||learned(c).length}`;
+  if(S.mode==='drill')stats=`Racha: <b>${S.streak}</b> · mejor ${rec('drill')} · vuelta ${S.round||1}: ${S.review?'repaso':`${S.seen||0}/${S.deckN||learned(c).length}`}`;
   if(S.mode==='time')stats=`Puntos: <b>${S.score}</b> · récord ${rec('time')}`;
   if(S.mode==='puzzle')stats=`Rating de puzzles: <b>${store.op.puzRating}</b>`;
   if(S.mode==='arena')stats=`Rating Arena: <b>${S.rating}</b> · jugada ${Math.min(S.um+1,12)} de 12`;
@@ -1477,11 +1477,21 @@ function startMode(id,ch){
 // Drill y Contrarreloj: un mazo mezclado con todas las líneas aprendidas. Cada línea sale una vez antes de repetir
 // (antes se elegían por popularidad y unas pocas líneas largas salían casi siempre).
 function shuffled(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function randLine(){const S=OP.s;
-  if(!S.deck||!S.deck.length){S.deck=shuffled(learned(OP.cur).filter(L=>L!==S.L));S.round=(S.round||0)+1;S.seen=0;S.deckN=S.deck.length;if(!S.deck.length)return S.L}
-  S.seen=(S.seen||0)+1;return S.deck.shift()}
-// Una línea con error vuelve a salir 3 líneas después, para repasarla enseguida.
-function requeue(L){const S=OP.s;S.deck=S.deck||[];if(!S.deck.includes(L)){S.deck.splice(Math.min(2,S.deck.length),0,L);S.deckN=(S.deckN||0)+1}}
+function randLine(){const S=OP.s;S.rq=S.rq||new Set();
+  if(!S.deck||!S.deck.length){
+    // Vuelta nueva: todas las líneas aprendidas, mezcladas. La que se acaba de jugar (o la que fallaste al final
+    // de la vuelta anterior) no sale primera: va a partir de la tercera.
+    const d=shuffled(learned(OP.cur)),avoid=S.carry||S.L;S.carry=null;
+    const i=d.indexOf(avoid);if(i>=0&&i<2&&d.length>2){d.splice(i,1);d.splice(2+(Math.random()*(d.length-1)|0),0,avoid)}
+    else if(i===0&&d.length===2)d.reverse();
+    S.deck=d;S.round=(S.round||0)+1;S.seen=0;S.deckN=d.length;S.rq.clear();if(!d.length)return S.L;
+  }
+  const L=S.deck.shift();if(S.rq.has(L)){S.rq.delete(L);S.review=true}else{S.seen=(S.seen||0)+1;S.review=false}return L}
+// Una línea con error vuelve a salir 3 líneas después, para repasarla enseguida (no cuenta como línea nueva de la vuelta).
+// Si era la última de la vuelta, vuelve al principio de la siguiente, sin ser la primera.
+function requeue(L){const S=OP.s;S.deck=S.deck||[];S.rq=S.rq||new Set();
+  if(!S.deck.length){S.carry=L;return}
+  if(!S.deck.includes(L)){S.deck.splice(Math.min(2,S.deck.length),0,L);S.rq.add(L)}}
 function endSession(t,p,btns){const S=OP.s;S.end=true;S.endT=t;S.endP=p;S.endBtns=btns;S.expect=null;S.hint=null;OP.tok++;render();renderOpen()}
 function beginLine(L){
   const S=OP.s;S.L=L;S.idx=0;S.mist=0;S.hintUsed=false;S.expect=null;S.hint=null;S.note='';S.rnote='';S.warn='';S.msg='';S.fb='';
