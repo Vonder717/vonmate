@@ -696,7 +696,7 @@ function drawMarks(tmp){const m=$('#marks');if(!m)return;m.innerHTML=[...marks.a
 function render(){
   if((marks.a.length||marks.s.length)&&mode!=='play'&&game.fen()!==marks.fen){marks.a=[];marks.s=[]}
   const V=viewing()?viewBoard():game;boardEl.classList.toggle('viewing',V!==game);const BL=blindLvl();
-  const last=!BL&&store.set.lastmove?V.history({verbose:true}).slice(-1)[0]:null,pre=!!sel&&!canMove()&&canPremove(),tg=!sel||BL||!store.set.legal||V!==game?[]:pre?premoveTargets(sel).map(to=>({to,pre:1})):game.moves({square:sel,verbose:true});
+  const last=store.set.lastmove?V.history({verbose:true}).slice(-1)[0]:null,pre=!!sel&&!canMove()&&canPremove(),tg=!sel||BL||!store.set.legal||V!==game?[]:pre?premoveTargets(sel).map(to=>({to,pre:1})):game.moves({square:sel,verbose:true});
   let ks=null;if(!BL&&V.in_check())for(const f of FILES)for(let r=1;r<9;r++){const p=V.get(f+r);if(p&&p.type==='k'&&p.color===V.turn())ks=f+r}
   let h='',bq=null,bc=null;
   if(mode==='ana'&&review&&review.done){const L=fullLine(),cu=game.history().length,rv=prefixLen(review.moves,L);if(cu>0&&cu<=rv&&review.cls[cu-1]){bc=review.cls[cu-1];const lm=game.history({verbose:true}).slice(-1)[0];bq=lm&&lm.to}}
