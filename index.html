@@ -840,7 +840,7 @@ function doMove(f,t,pr,dragged){
   if(!m){render();return}
   if(mode==='onl'){onlUser(m,dragged);return}
   if(mode==='bri'){briUser(m,dragged);return}
-  if(mode==='open'){openUserMove(m,fen,dragged);return}
+  if(mode==='open'){sel=null;openUserMove(m,fen,dragged);return}
   if(mode==='ana'){if(anaRedo.length&&anaRedo[anaRedo.length-1]===m.san)anaRedo.pop();else anaRedo=[];commit(m,dragged);after();return}
   const c=store.cur&&store.cur.clk;
   if(store.cur)store.cur.um.push({p:ply,ph:phaseOf(fen,ply),l:null,q:hasQueens(fen)?1:0,o:centerPawns(fen)<=2?1:0,t:c&&c[m.color]<30000?1:0});
@@ -1366,7 +1366,7 @@ const OP={courses:{},cur:null,s:null,tok:0};
 let opGame=new Chess();
 store.op=Object.assign({lines:{},drillBest:0,timeBest:0,arena:{},puz:{},puzRating:1000,t:0,course:'italiana',rec:{}},store.op||{});
 const DAY=864e5;
-const COURSES=[{id:'italiana',side:'w',t:'Apertura Italiana'},{id:'espanola',side:'w',t:'Apertura Española'},{id:'escocesa',side:'w',t:'Apertura Escocesa'},{id:'londres',side:'w',t:'Sistema Londres'},{id:'alien',side:'w',t:'Alien Gambit'},{id:'carokann',side:'b',t:'Defensa Caro-Kann'},{id:'siciliana',side:'b',t:'Siciliana Najdorf'},{id:'gambitodama',side:'b',t:'Gambito de Dama Declinado'}];
+const COURSES=[{id:'italiana',side:'w',t:'Apertura Italiana'},{id:'friedliver',side:'w',t:'Fried Liver'},{id:'espanola',side:'w',t:'Apertura Española'},{id:'escocesa',side:'w',t:'Apertura Escocesa'},{id:'londres',side:'w',t:'Sistema Londres'},{id:'alien',side:'w',t:'Alien Gambit'},{id:'carokann',side:'b',t:'Defensa Caro-Kann'},{id:'siciliana',side:'b',t:'Siciliana Najdorf'},{id:'gambitodama',side:'b',t:'Gambito de Dama Declinado'}];
 function loadAll(){if(!OP.all)OP.all=Promise.all(COURSES.map(x=>loadCourse(x.id).catch(()=>{x.fail=1})));return OP.all}
 function rec(k){const id=OP.cur.id;if(id==='italiana')return store.op[k==='drill'?'drillBest':'timeBest']||0;return((store.op.rec||{})[id]||{})[k]||0}
 function setRec(k,v){const id=OP.cur.id;if(id==='italiana')store.op[k==='drill'?'drillBest':'timeBest']=v;else{store.op.rec=store.op.rec||{};(store.op.rec[id]=store.op.rec[id]||{})[k]=v}touch()}
